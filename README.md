@@ -2,10 +2,14 @@
 
 Cada vez que la Microsoft Store actualiza Spotify, Spicetify deja de funcionar: Spotify se instala en una carpeta nueva y los parches se pierden. La solución de siempre es ejecutar `spicetify auto` a mano antes de abrirlo.
 
+Además, la carpeta de la Store (`WindowsApps`) es de solo lectura: Spicetify guarda la copia parcheada en `%APPDATA%\spicetify\AppX` y Spotify solo la carga si se abre con `--app-directory`. Abierto desde el menú Inicio o desde el icono normal de la barra de tareas, sale sin Spicetify.
+
 Este lanzador lo hace solo. Se sustituye el acceso directo de Spotify del escritorio por uno que, sin abrir ninguna ventana:
 
 1. Busca la carpeta actual de Spotify y la corrige en la configuración de Spicetify si ha cambiado.
-2. Ejecuta `spicetify auto`, que vuelve a aplicar los parches solo si hace falta y abre Spotify.
+2. Ejecuta `spicetify auto`, que vuelve a aplicar los parches solo si hace falta.
+3. Si hay un Spotify abierto sin Spicetify, lo cierra.
+4. Abre Spotify con `--app-directory` apuntando a la copia parcheada.
 
 ## Requisitos
 
@@ -33,4 +37,9 @@ Copia `%LOCALAPPDATA%\spicetify-auto\Spotify-original.lnk` al escritorio como `S
 
 ## Limitaciones
 
-Solo cambia el acceso directo del escritorio. Si abres Spotify desde el menú Inicio o desde un icono anclado antes, se salta este paso: ancla a la barra de tareas el acceso directo nuevo.
+Solo cambia el acceso directo del escritorio. El Spotify del menú Inicio y el icono que ya tuvieras anclado lo abren sin Spicetify. Para usarlo desde la barra de tareas:
+
+1. Clic derecho en el Spotify de la barra → **Desanclar de la barra de tareas**.
+2. Clic derecho en `Spotify.lnk` del escritorio → **Mostrar más opciones** → **Anclar a la barra de tareas**.
+
+Con Spotify abierto puede aparecer un segundo icono al lado del anclado: es la ventana de Spotify, que Windows agrupa aparte.
