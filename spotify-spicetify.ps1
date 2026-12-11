@@ -42,9 +42,21 @@ function Get-SpotifyPrincipal {
 $sinParche = Get-SpotifyPrincipal | Where-Object { $_.CommandLine -notmatch 'app-directory' }
 if ($sinParche) {
     Get-Process Spotify -ErrorAction SilentlyContinue | Stop-Process -Force
-    for ($i = 0; $i -lt 50 -and (Get-Process Spotify -ErrorAction SilentlyContinue); $i++) {
+    # Hay que esperar a que se cierre del todo: si no, el Spotify nuevo
+    # le pasa el control al que se está cerrando y no se abre nada.
+    for ($i = 0; $i -lt 100 -and (Get-Process Spotify -ErrorAction SilentlyContinue); $i++) {
         Start-Sleep -Milliseconds 100
     }
+    Start-Sleep -Seconds 1
 }
 
-& $alias "--app-directory=$appDir"
+# Lo abre y comprueba que sale la ventana; si no, lo vuelve a intentar.
+for ($intento = 1; $intento -le 3; $intento++) {
+    & $alias "--app-directory=$appDir"
+    for ($i = 0; $i -lt 40; $i++) {
+        Start-Sleep -Milliseconds 250
+        $ventana = Get-Process Spotify -ErrorAction SilentlyContinue |
+            Where-Object { $_.MainWindowHandle -ne 0 }
+        if ($ventana) { exit }
+    }
+}
