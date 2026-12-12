@@ -29,8 +29,8 @@ powershell -ExecutionPolicy Bypass -File instalar.ps1
 
 El instalador:
 
-- copia `spotify-spicetify.ps1` y `vigilante.ps1` a `%LOCALAPPDATA%\spicetify-auto`;
-- añade la entrada `SpicetifyAuto` en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` para que el vigilante arranque al iniciar sesión, y lo arranca ya;
+- copia `spotify-spicetify.ps1` y `vigilante.ps1` a `%USERPROFILE%\Scripts\spicetify-auto` (fuera de AppData a propósito: si lo ejecuta una app empaquetada, lo que escriba en AppData puede quedarse en una copia privada que el resto de Windows no ve);
+- crea la tarea programada `SpicetifyAuto`, que arranca el vigilante al iniciar sesión y vuelve a comprobar cada 5 minutos que sigue en marcha (si ya lo está, no hace nada), y la lanza ya;
 - guarda una copia fija del icono de Spotify, porque la ruta original cambia con cada actualización;
 - hace una copia del acceso directo original (`Spotify-original.lnk`) y reescribe `Spotify.lnk` en el escritorio para que use el lanzador directamente.
 
@@ -39,10 +39,11 @@ La salida de Spicetify queda en `%LOCALAPPDATA%\spicetify\auto.log` por si algo 
 ## Desinstalar
 
 ```powershell
-Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name SpicetifyAuto
+Stop-ScheduledTask SpicetifyAuto
+Unregister-ScheduledTask SpicetifyAuto -Confirm:$false
 ```
 
-Después cierra el proceso de PowerShell del vigilante (o reinicia sesión), copia `%LOCALAPPDATA%\spicetify-auto\Spotify-original.lnk` al escritorio como `Spotify.lnk` y borra la carpeta `%LOCALAPPDATA%\spicetify-auto`.
+Después copia `%USERPROFILE%\Scripts\spicetify-auto\Spotify-original.lnk` al escritorio como `Spotify.lnk` y borra la carpeta `%USERPROFILE%\Scripts\spicetify-auto`.
 
 ## Limitaciones
 
