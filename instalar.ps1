@@ -27,8 +27,12 @@ Remove-Item (Join-Path $destino 'iniciar-vigilante.vbs') -ErrorAction SilentlyCo
 # sesión y la repite cada 5 minutos por si se hubiera cerrado: mientras siga en
 # marcha, las repeticiones se ignoran y no se abre nada. La tarea no tiene límite
 # de tiempo: el vigilante es la propia tarea.
-$accion = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe" `
-    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$destino\vigilante.ps1`""
+# "conhost --headless" no muestra ninguna ventana. Con Windows Terminal como consola
+# predeterminada, "-WindowStyle Hidden" no basta y se queda una ventana negra abierta.
+$conhost = "$env:WINDIR\System32\conhost.exe"
+$powershell = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+$accion = New-ScheduledTaskAction -Execute $conhost `
+    -Argument "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$destino\vigilante.ps1`""
 $alEntrar = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $cada5min = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
 $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
@@ -50,8 +54,8 @@ if ((Test-Path $lnk) -and -not (Test-Path "$destino\Spotify-original.lnk")) {
 }
 
 $sh = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-$sh.TargetPath   = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
-$sh.Arguments    = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$script`""
+$sh.TargetPath   = $conhost
+$sh.Arguments    = "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$script`""
 $sh.IconLocation = "$icono,0"
 $sh.WindowStyle  = 7
 $sh.Description  = 'Spotify con Spicetify'
