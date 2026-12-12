@@ -2,14 +2,18 @@
 
 Cada vez que la Microsoft Store actualiza Spotify, Spicetify deja de funcionar: Spotify se instala en una carpeta nueva y los parches se pierden. La solución de siempre es ejecutar `spicetify auto` a mano antes de abrirlo.
 
-Además, la carpeta de la Store (`WindowsApps`) es de solo lectura: Spicetify guarda la copia parcheada en `%APPDATA%\spicetify\AppX` y Spotify solo la carga si se abre con `--app-directory`. Abierto desde el menú Inicio o desde el icono normal de la barra de tareas, sale sin Spicetify.
+Además, la carpeta de la Store (`WindowsApps`) es de solo lectura: Spicetify guarda la copia parcheada en `%APPDATA%\spicetify\AppX` y Spotify solo la carga si se abre con `--app-directory`. Abierto desde el menú Inicio, el icono de la barra de tareas o al arrancar Windows, sale sin Spicetify.
 
-Este lanzador lo hace solo. Se sustituye el acceso directo de Spotify del escritorio por uno que, sin abrir ninguna ventana:
+Este proyecto lo arregla solo, lo abras desde donde lo abras:
 
-1. Busca la carpeta actual de Spotify y la corrige en la configuración de Spicetify si ha cambiado.
-2. Ejecuta `spicetify auto`, que vuelve a aplicar los parches solo si hace falta.
-3. Si hay un Spotify abierto sin Spicetify, lo cierra.
-4. Abre Spotify con `--app-directory` apuntando a la copia parcheada.
+- **`vigilante.ps1`** arranca al iniciar sesión y se queda en segundo plano. Si ve un Spotify abierto sin Spicetify, llama al lanzador para reabrirlo con él. Tarda uno o dos segundos.
+- **`spotify-spicetify.ps1`** es el lanzador. Sin abrir ninguna ventana:
+  1. corrige la carpeta de Spotify en la configuración de Spicetify si la Store lo ha actualizado;
+  2. ejecuta `spicetify auto`, que vuelve a aplicar los parches solo si hace falta;
+  3. si hay un Spotify abierto sin Spicetify, lo cierra y espera a que termine;
+  4. abre Spotify con `--app-directory` y comprueba que sale la ventana (si no, lo reintenta).
+
+Actúa cada vez que se abre Spotify, da igual cuántas veces lo abras y lo cierres. Consume muy poco: cada segundo mira la lista de procesos y solo consulta la línea de comandos de Spotify cuando aparece uno nuevo. Para no entrar en bucle si algo se rompe, si tres reaperturas seguidas fallan espera 5 minutos antes de volver a intentarlo.
 
 ## Requisitos
 
@@ -25,21 +29,21 @@ powershell -ExecutionPolicy Bypass -File instalar.ps1
 
 El instalador:
 
-- copia `spotify-spicetify.ps1` a `%LOCALAPPDATA%\spicetify-auto`;
+- copia `spotify-spicetify.ps1` y `vigilante.ps1` a `%LOCALAPPDATA%\spicetify-auto`;
+- añade la entrada `SpicetifyAuto` en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` para que el vigilante arranque al iniciar sesión, y lo arranca ya;
 - guarda una copia fija del icono de Spotify, porque la ruta original cambia con cada actualización;
-- hace una copia del acceso directo original (`Spotify-original.lnk`) y reescribe `Spotify.lnk` en el escritorio.
+- hace una copia del acceso directo original (`Spotify-original.lnk`) y reescribe `Spotify.lnk` en el escritorio para que use el lanzador directamente.
 
 La salida de Spicetify queda en `%LOCALAPPDATA%\spicetify\auto.log` por si algo falla.
 
 ## Desinstalar
 
-Copia `%LOCALAPPDATA%\spicetify-auto\Spotify-original.lnk` al escritorio como `Spotify.lnk` y borra la carpeta `%LOCALAPPDATA%\spicetify-auto`.
+```powershell
+Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name SpicetifyAuto
+```
+
+Después cierra el proceso de PowerShell del vigilante (o reinicia sesión), copia `%LOCALAPPDATA%\spicetify-auto\Spotify-original.lnk` al escritorio como `Spotify.lnk` y borra la carpeta `%LOCALAPPDATA%\spicetify-auto`.
 
 ## Limitaciones
 
-Solo cambia el acceso directo del escritorio. El Spotify del menú Inicio y el icono que ya tuvieras anclado lo abren sin Spicetify. Para usarlo desde la barra de tareas:
-
-1. Clic derecho en el Spotify de la barra → **Desanclar de la barra de tareas**.
-2. Clic derecho en `Spotify.lnk` del escritorio → **Mostrar más opciones** → **Anclar a la barra de tareas**.
-
-Con Spotify abierto puede aparecer un segundo icono al lado del anclado: es la ventana de Spotify, que Windows agrupa aparte.
+Si abres Spotify desde la barra de tareas o el menú Inicio, verás que se abre, se cierra y se vuelve a abrir en un par de segundos: es el vigilante poniéndole Spicetify. Desde el acceso directo del escritorio se abre ya parcheado, sin ese salto.

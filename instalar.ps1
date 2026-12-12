@@ -1,4 +1,4 @@
-# Instala el lanzador: copia el script a %LOCALAPPDATA%\spicetify-auto
+﻿# Instala el lanzador: copia el script a %LOCALAPPDATA%\spicetify-auto
 # y cambia el acceso directo de Spotify del escritorio para que lo use.
 # Uso: powershell -ExecutionPolicy Bypass -File instalar.ps1
 
@@ -17,6 +17,12 @@ if (-not (Test-Path "$env:LOCALAPPDATA\spicetify\spicetify.exe")) {
 
 New-Item -ItemType Directory -Force $destino | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'spotify-spicetify.ps1') $script -Force
+Copy-Item (Join-Path $PSScriptRoot 'vigilante.ps1') (Join-Path $destino 'vigilante.ps1') -Force
+
+# El vigilante arranca al iniciar sesión y reabre con Spicetify cualquier Spotify
+# abierto sin él (menú Inicio, barra de tareas, inicio de Windows).
+$vigilante = "powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$destino\vigilante.ps1`""
+Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'SpicetifyAuto' -Value $vigilante
 
 # Copia fija del icono: la ruta de Spotify cambia en cada actualización.
 Add-Type -AssemblyName System.Drawing
@@ -35,4 +41,9 @@ $sh.WindowStyle  = 7
 $sh.Description  = 'Spotify con Spicetify'
 $sh.Save()
 
-Write-Host "Listo. El acceso directo $lnk abre Spotify con Spicetify aplicado."
+# Arranca el vigilante ya, sin esperar al próximo inicio de sesión.
+Start-Process powershell.exe -WindowStyle Hidden -ArgumentList @(
+    '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass',
+    '-File', "$destino\vigilante.ps1")
+
+Write-Host "Listo. Spotify se abrirá con Spicetify desde cualquier sitio."

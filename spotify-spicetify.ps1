@@ -1,4 +1,4 @@
-# Abre Spotify de Microsoft Store con Spicetify cargado.
+﻿# Abre Spotify de Microsoft Store con Spicetify cargado.
 #
 # La versión de la Store no se puede parchear en su carpeta (WindowsApps es de
 # solo lectura): Spicetify guarda la copia parcheada en %APPDATA%\spicetify\AppX
